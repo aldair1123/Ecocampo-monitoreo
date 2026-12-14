@@ -3,6 +3,7 @@ import html
 import json
 import math
 from datetime import datetime
+from io import StringIO
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
@@ -13,7 +14,7 @@ import streamlit as st
 
 st.set_page_config(
     page_title="EcoCampo | Monitor Ambiental",
-    page_icon="🌱",
+    page_icon="",
     layout="centered",
 )
 
@@ -113,7 +114,6 @@ def cargar_registros_compartidos():
         sha = info.get("sha")
         contenido_b64 = info.get("content", "").replace("\n", "")
         csv_texto = base64.b64decode(contenido_b64).decode("utf-8-sig")
-        from io import StringIO
         df = pd.read_csv(StringIO(csv_texto))
         if df.empty:
             return normalizar_df(pd.DataFrame(DATOS_INICIALES)), sha, True
@@ -147,7 +147,6 @@ def guardar_registros_compartidos(df, sha_actual, mensaje="Actualizar registros 
         nuevo_sha = (res.get("content") or {}).get("sha", sha_actual)
         return True, nuevo_sha, "Guardado en el repositorio compartido."
     except HTTPError as e:
-        # Si hubo un cambio reciente de otro usuario, reintenta obteniendo el SHA más nuevo
         if e.code in (409, 422):
             try:
                 info = _gh_request("GET", f"{url}?ref={quote(branch)}", token)
@@ -202,10 +201,18 @@ CSS_ACCESO = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700;800&display=swap');
 
-html, body, [class*="css"] { font-family: 'Montserrat', sans-serif; }
+:root { color-scheme: dark; }
 
-.stApp { background: radial-gradient(ellipse at 70% 40%, #1a2240 0%, #121829 55%, #0d1220 100%); }
-header[data-testid="stHeader"] { background: transparent; }
+html, body, [class*="css"] {
+  font-family: 'Montserrat', sans-serif;
+  -webkit-text-fill-color: initial;
+}
+
+.stApp, [data-testid="stAppViewContainer"] {
+  background: radial-gradient(ellipse at 70% 40%, #1a2240 0%, #121829 55%, #0d1220 100%) !important;
+  color: #f8fafc !important;
+}
+header[data-testid="stHeader"] { background: transparent !important; }
 #MainMenu, footer { visibility: hidden; }
 .block-container { max-width: 1180px; padding-top: 1.4rem; position: relative; z-index: 1; }
 
@@ -216,39 +223,46 @@ header[data-testid="stHeader"] { background: transparent; }
 
 /* Barra superior */
 .nav-acceso { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4.2rem; }
-.nav-marca { display: flex; align-items: center; gap: 12px; color: #fff; font-weight: 700; font-size: .95rem; }
+.nav-marca { display: flex; align-items: center; gap: 12px; color: #ffffff !important; font-weight: 700; font-size: .95rem; }
 .nav-logo {
-  width: 46px; height: 46px; border-radius: 50%; background: #fff;
+  width: 46px; height: 46px; border-radius: 50%; background: #ffffff; color: #121829 !important;
   display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
 }
-.nav-items { display: flex; align-items: center; gap: 26px; color: #e6ebf7; font-size: .82rem; font-weight: 500; }
+.nav-items { display: flex; align-items: center; gap: 26px; color: #e6ebf7 !important; font-size: .82rem; font-weight: 500; }
 .nav-pildora {
-  border: 1px solid rgba(255,255,255,.55); border-radius: 999px; padding: 7px 18px; color: #fff;
+  border: 1px solid rgba(255,255,255,.55); border-radius: 999px; padding: 7px 18px; color: #ffffff !important;
 }
 
 /* Texto principal */
 .hero-acceso { animation: entrada .8s ease-out; }
-.hero-t { font-size: 3.5rem; font-weight: 800; line-height: 1.05; color: #fff; margin: 0; }
-.hero-s { font-size: 2.1rem; font-weight: 300; letter-spacing: .06em; color: #c7d0e6; margin: .1rem 0 1.1rem; }
-.hero-p { font-size: .8rem; line-height: 1.65; color: #8e99b5; max-width: 430px; margin: 0 0 1.6rem; }
+.hero-t { font-size: 3.5rem; font-weight: 800; line-height: 1.05; color: #ffffff !important; margin: 0; }
+.hero-s { font-size: 2.1rem; font-weight: 300; letter-spacing: .06em; color: #cbd5e1 !important; margin: .1rem 0 1.1rem; }
+.hero-p { font-size: .88rem; line-height: 1.65; color: #cbd5e1 !important; max-width: 430px; margin: 0 0 1.6rem; }
 
 /* Formulario */
-[data-testid="stForm"] { background: transparent; border: none; padding: 0; }
-[data-testid="stWidgetLabel"] p { color: #aeb9d3 !important; font-size: .78rem; font-weight: 500; }
+[data-testid="stForm"] { background: transparent !important; border: none !important; padding: 0 !important; }
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] span {
+  color: #e2e8f0 !important; font-size: .8rem !important; font-weight: 600 !important;
+}
 div[data-baseweb="input"], div[data-baseweb="base-input"] { background: transparent !important; }
 div[data-baseweb="input"] {
-  border: 1px solid rgba(255,255,255,.28) !important; border-radius: 999px !important;
-  background: rgba(255,255,255,.05) !important;
+  border: 1px solid rgba(255,255,255,.32) !important; border-radius: 999px !important;
+  background: rgba(15,23,42,.78) !important;
 }
 div[data-baseweb="input"]:focus-within { border-color: #5fd6cb !important; }
-div[data-baseweb="input"] input { color: #fff !important; padding-left: 18px !important; }
-div[data-baseweb="input"] input::placeholder { color: #7480a0 !important; }
-[data-testid="stNumberInput"] button { color: #c7d0e6 !important; background: transparent !important; }
+div[data-baseweb="input"] input {
+  color: #ffffff !important; -webkit-text-fill-color: #ffffff !important;
+  background-color: transparent !important; padding-left: 18px !important;
+}
+div[data-baseweb="input"] input::placeholder {
+  color: #94a3b8 !important; -webkit-text-fill-color: #94a3b8 !important; opacity: 1 !important;
+}
+[data-testid="stNumberInput"] button { color: #e2e8f0 !important; background: transparent !important; }
 
 [data-testid="stFormSubmitButton"] > button {
-  background: #ffffff !important; color: #121829 !important; border: none !important;
-  border-radius: 999px !important; font-weight: 700 !important; padding: .55rem 2.2rem !important;
-  transition: transform .2s ease, box-shadow .2s ease !important;
+  background: #ffffff !important; color: #121829 !important; -webkit-text-fill-color: #121829 !important;
+  border: none !important; border-radius: 999px !important; font-weight: 700 !important;
+  padding: .55rem 2.2rem !important; transition: transform .2s ease, box-shadow .2s ease !important;
 }
 [data-testid="stFormSubmitButton"] > button:hover {
   transform: translateY(-2px); box-shadow: 0 10px 24px -8px rgba(95,214,203,.55) !important;
@@ -257,10 +271,11 @@ div[data-baseweb="input"] input::placeholder { color: #7480a0 !important; }
 
 @media (max-width: 760px) {
   .nav-items { display: none; }
-  .nav-acceso { margin-bottom: 2.4rem; }
-  .hero-t { font-size: 2.5rem; }
-  .hero-s { font-size: 1.5rem; }
-  .olas { opacity: .55; }
+  .nav-acceso { margin-bottom: 2.2rem; }
+  .hero-t { font-size: 2.45rem; }
+  .hero-s { font-size: 1.45rem; }
+  .hero-p { font-size: .9rem; color: #e2e8f0 !important; }
+  .olas { opacity: .45; }
 }
 </style>
 """
@@ -362,13 +377,39 @@ st.markdown(
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
-html, body, [class*="css"] {{ font-family: 'Plus Jakarta Sans', sans-serif; }}
-h1, h2, h3 {{ font-family: 'Montserrat', sans-serif !important; color: #064e3b; }}
+:root {{ color-scheme: light; }}
+
+html, body, [class*="css"] {{
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: #0f2419 !important;
+  -webkit-text-fill-color: initial;
+}}
+h1, h2, h3, h4, h5 {{
+  font-family: 'Montserrat', sans-serif !important;
+  color: #064e3b !important;
+  -webkit-text-fill-color: #064e3b !important;
+}}
 
 #MainMenu, footer {{ visibility: hidden; }}
-.block-container {{ padding-top: 1.6rem; max-width: 820px; }}
+.block-container {{ padding-top: 1.5rem; max-width: 820px; }}
 
-.stApp {{ background: linear-gradient(180deg, #ecfdf5 0%, #f8fafc 45%, #f1f5f9 100%); }}
+.stApp, [data-testid="stAppViewContainer"] {{
+  background: linear-gradient(180deg, #ecfdf5 0%, #f8fafc 45%, #f1f5f9 100%) !important;
+  color: #0f2419 !important;
+}}
+header[data-testid="stHeader"] {{
+  background: rgba(236, 253, 245, 0.88) !important;
+}}
+
+p, label, span, li, [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * {{
+  color: #1e293b !important;
+  -webkit-text-fill-color: #1e293b !important;
+}}
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] span {{
+  color: #0f2419 !important;
+  -webkit-text-fill-color: #0f2419 !important;
+  font-weight: 600 !important;
+}}
 
 @keyframes aparecerBanner {{
   from {{ opacity: 0; transform: translateY(14px); }}
@@ -391,7 +432,7 @@ h1, h2, h3 {{ font-family: 'Montserrat', sans-serif !important; color: #064e3b; 
   background: linear-gradient(135deg, #022c22 0%, #064e3b 68%, #047857 100%);
   box-shadow: 0 20px 38px -18px rgba(6, 78, 59, 0.55);
   margin-bottom: 1.5rem;
-  border: 1px solid rgba(167, 243, 208, 0.25);
+  border: 1px solid rgba(167, 243, 208, 0.35);
   animation: aparecerBanner 0.75s ease-out;
 }}
 
@@ -402,7 +443,7 @@ h1, h2, h3 {{ font-family: 'Montserrat', sans-serif !important; color: #064e3b; 
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: linear-gradient(105deg, #022c22 0%, #064e3b 86%, rgba(6,78,59,0.85) 100%);
+  background: linear-gradient(105deg, #022c22 0%, #064e3b 86%, rgba(6,78,59,0.92) 100%);
   clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
 }}
 
@@ -411,7 +452,8 @@ h1, h2, h3 {{ font-family: 'Montserrat', sans-serif !important; color: #064e3b; 
   font-weight: 800;
   letter-spacing: 1.6px;
   text-transform: uppercase;
-  color: #6ee7b7;
+  color: #6ee7b7 !important;
+  -webkit-text-fill-color: #6ee7b7 !important;
 }}
 
 .banner-kicker {{
@@ -419,7 +461,8 @@ h1, h2, h3 {{ font-family: 'Montserrat', sans-serif !important; color: #064e3b; 
   font-weight: 800;
   letter-spacing: 1.2px;
   text-transform: uppercase;
-  color: #34d399;
+  color: #34d399 !important;
+  -webkit-text-fill-color: #34d399 !important;
   margin-top: 8px;
 }}
 
@@ -429,14 +472,16 @@ h1, h2, h3 {{ font-family: 'Montserrat', sans-serif !important; color: #064e3b; 
   font-weight: 900;
   line-height: 1.03;
   color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
   margin: 4px 0 10px 0;
   text-transform: uppercase;
 }}
 
 .banner-texto {{
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   line-height: 1.45;
-  color: #d1fae5;
+  color: #ecfdf5 !important;
+  -webkit-text-fill-color: #ecfdf5 !important;
   margin: 0;
   max-width: 390px;
 }}
@@ -445,10 +490,13 @@ h1, h2, h3 {{ font-family: 'Montserrat', sans-serif !important; color: #064e3b; 
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  color: #a7f3d0;
   margin-top: 14px;
+}}
+.banner-pie-izq span {{
+  color: #a7f3d0 !important;
+  -webkit-text-fill-color: #a7f3d0 !important;
 }}
 
 .banner-der {{
@@ -482,8 +530,8 @@ h1, h2, h3 {{ font-family: 'Montserrat', sans-serif !important; color: #064e3b; 
   position: relative;
   z-index: 4;
   text-align: right;
-  background: rgba(2, 44, 34, 0.78);
-  border: 1px solid rgba(110, 231, 183, 0.45);
+  background: rgba(2, 44, 34, 0.88);
+  border: 1px solid rgba(110, 231, 183, 0.55);
   padding: 10px 14px;
   border-radius: 14px;
   backdrop-filter: blur(6px);
@@ -494,7 +542,8 @@ h1, h2, h3 {{ font-family: 'Montserrat', sans-serif !important; color: #064e3b; 
   font-family: 'Montserrat', sans-serif;
   font-size: 0.98rem;
   font-weight: 900;
-  color: #ffffff;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
   line-height: 1.1;
 }}
 
@@ -502,24 +551,26 @@ h1, h2, h3 {{ font-family: 'Montserrat', sans-serif !important; color: #064e3b; 
   font-family: 'Montserrat', sans-serif;
   font-size: 0.85rem;
   font-weight: 800;
-  color: #6ee7b7;
+  color: #6ee7b7 !important;
+  -webkit-text-fill-color: #6ee7b7 !important;
   margin-top: 2px;
 }}
 
 @media (max-width: 700px) {{
+  .block-container {{ padding-left: 0.9rem !important; padding-right: 0.9rem !important; }}
   .banner-campo {{
     grid-template-columns: 1fr;
     min-height: auto;
   }}
   .banner-izq {{
     clip-path: none;
-    padding: 22px 20px;
+    padding: 20px 18px;
   }}
   .banner-titulo {{
-    font-size: 1.7rem;
+    font-size: 1.65rem;
   }}
   .banner-der {{
-    min-height: 150px;
+    min-height: 140px;
     align-items: center;
     justify-content: center;
   }}
@@ -533,23 +584,51 @@ h1, h2, h3 {{ font-family: 'Montserrat', sans-serif !important; color: #064e3b; 
 
 /* Pestañas */
 .stTabs [data-baseweb="tab-list"] {{ gap: 6px; border-bottom: 1px solid #cbd5e1; }}
-.stTabs [data-baseweb="tab"] {{ padding: 10px 14px; font-weight: 700; color: #334155; border-radius: 10px 10px 0 0; }}
-.stTabs [aria-selected="true"] {{ color: #065f46 !important; background: #d1fae5; }}
-.stTabs [data-baseweb="tab-highlight"] {{ background-color: #059669; height: 3px; }}
+.stTabs [data-baseweb="tab"] {{
+  padding: 10px 14px; font-weight: 700;
+  color: #1e293b !important; -webkit-text-fill-color: #1e293b !important;
+  border-radius: 10px 10px 0 0;
+}}
+.stTabs [aria-selected="true"] {{
+  color: #065f46 !important; -webkit-text-fill-color: #065f46 !important;
+  background: #d1fae5 !important;
+}}
+.stTabs [data-baseweb="tab-highlight"] {{ background-color: #059669 !important; height: 3px; }}
 
 /* Formulario como tarjeta */
 [data-testid="stForm"] {{
-  background: #ffffff; border: 1px solid #d1fae5; border-radius: 18px;
+  background: #ffffff !important; border: 1px solid #bbf7d0 !important; border-radius: 18px;
   padding: 1.3rem 1.3rem .7rem; box-shadow: 0 10px 24px -16px rgba(6,78,59,.35);
 }}
-.stTextInput input, .stNumberInput input {{ border-radius: 12px !important; }}
+.stTextInput input, .stNumberInput input, .stTextArea textarea,
+div[data-baseweb="input"] input, div[data-baseweb="textarea"] textarea {{
+  background-color: #ffffff !important;
+  color: #0f2419 !important;
+  -webkit-text-fill-color: #0f2419 !important;
+  border-radius: 12px !important;
+}}
+.stTextInput input::placeholder, .stTextArea textarea::placeholder,
+div[data-baseweb="input"] input::placeholder, div[data-baseweb="textarea"] textarea::placeholder {{
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+  opacity: 1 !important;
+}}
+div[data-baseweb="input"], div[data-baseweb="textarea"] {{
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  border-radius: 12px !important;
+}}
 
 /* Botones */
 .stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {{
   background: linear-gradient(135deg, #059669 0%, #064e3b 100%) !important;
-  color: #fff !important; border: none !important; border-radius: 12px !important;
+  color: #ffffff !important; -webkit-text-fill-color: #ffffff !important;
+  border: none !important; border-radius: 12px !important;
   font-weight: 700 !important; padding: .6rem 1.1rem !important;
   transition: transform .2s ease, box-shadow .2s ease !important;
+}}
+.stButton > button *, .stDownloadButton > button *, [data-testid="stFormSubmitButton"] > button * {{
+  color: #ffffff !important; -webkit-text-fill-color: #ffffff !important;
 }}
 .stButton > button:hover, .stDownloadButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover {{
   transform: translateY(-2px); box-shadow: 0 10px 20px -8px rgba(5,150,105,.5) !important;
@@ -557,8 +636,14 @@ h1, h2, h3 {{ font-family: 'Montserrat', sans-serif !important; color: #064e3b; 
 
 /* Métricas */
 [data-testid="stMetric"] {{
-  background: #ffffff; border: 1px solid #d1fae5; padding: 12px 14px;
+  background: #ffffff !important; border: 1px solid #bbf7d0 !important; padding: 12px 14px;
   border-radius: 14px; box-shadow: 0 6px 16px -12px rgba(6,78,59,.35);
+}}
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] * {{
+  color: #334155 !important; -webkit-text-fill-color: #334155 !important;
+}}
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] * {{
+  color: #064e3b !important; -webkit-text-fill-color: #064e3b !important;
 }}
 </style>
 
