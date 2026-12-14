@@ -18,8 +18,6 @@ st.set_page_config(
     layout="centered",
 )
 
-# Si tienes una foto propia para el banner interno, pon su nombre aquí (ej. "campo.jpg").
-# Con None se usa la escena ambiental geométrica incluida en este archivo.
 FOTO_PORTADA = None
 
 # ===============================================================
@@ -77,6 +75,11 @@ def _github_config():
     return None
 
 
+def _es_admin_valido(clave):
+    pin_secreto = str(st.secrets.get("ADMIN_PIN", "")).strip()
+    return bool(pin_secreto) and clave.strip() == pin_secreto
+
+
 def _gh_request(method, url, token, payload=None):
     headers = {
         "Authorization": f"Bearer {token}",
@@ -129,7 +132,7 @@ def cargar_registros_compartidos():
 def guardar_registros_compartidos(df, sha_actual, mensaje="Actualizar registros de monitoreo"):
     cfg = _github_config()
     if not cfg:
-        return False, sha_actual, "Configura GITHUB_TOKEN y GITHUB_REPO en Secrets para guardar para todos."
+        return False, sha_actual, "Configura GITHUB_TOKEN y GITHUB_REPO en Secrets para guardar."
 
     token, repo, branch, csv_path = cfg
     url = f"https://api.github.com/repos/{repo}/contents/{quote(csv_path)}"
@@ -162,12 +165,11 @@ def guardar_registros_compartidos(df, sha_actual, mensaje="Actualizar registros 
 
 
 # ===============================================================
-# 1) PANTALLA DE ACCESO (oscura, con ondas de líneas)
+# 1) PANTALLA DE ACCESO
 # ===============================================================
 
 
 def olas_svg():
-    """Genera dos cintas de líneas finas (turquesa y roja) que se cruzan."""
     W, H = 1400, 800
 
     def cinta(n, color, y_base, amp, freq, fase, ancho, x0, x1, opacidad):
@@ -221,7 +223,6 @@ header[data-testid="stHeader"] { background: transparent !important; }
 
 @keyframes entrada { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 
-/* Barra superior */
 .nav-acceso { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4.2rem; }
 .nav-marca { display: flex; align-items: center; gap: 12px; color: #ffffff !important; font-weight: 700; font-size: .95rem; }
 .nav-logo {
@@ -233,13 +234,11 @@ header[data-testid="stHeader"] { background: transparent !important; }
   border: 1px solid rgba(255,255,255,.55); border-radius: 999px; padding: 7px 18px; color: #ffffff !important;
 }
 
-/* Texto principal */
 .hero-acceso { animation: entrada .8s ease-out; }
 .hero-t { font-size: 3.5rem; font-weight: 800; line-height: 1.05; color: #ffffff !important; margin: 0; }
 .hero-s { font-size: 2.1rem; font-weight: 300; letter-spacing: .06em; color: #cbd5e1 !important; margin: .1rem 0 1.1rem; }
 .hero-p { font-size: .88rem; line-height: 1.65; color: #cbd5e1 !important; max-width: 430px; margin: 0 0 1.6rem; }
 
-/* Formulario */
 [data-testid="stForm"] { background: transparent !important; border: none !important; padding: 0 !important; }
 [data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] span {
   color: #e2e8f0 !important; font-size: .8rem !important; font-weight: 600 !important;
@@ -267,8 +266,13 @@ div[data-baseweb="input"] input::placeholder {
 [data-testid="stFormSubmitButton"] > button:hover {
   transform: translateY(-2px); box-shadow: 0 10px 24px -8px rgba(95,214,203,.55) !important;
 }
-[data-testid="stAlert"], [data-testid="stAlert"] * {
-  border-radius: 14px; color: #0f2419 !important; -webkit-text-fill-color: #0f2419 !important;
+[data-testid="stAlert"] {
+  border-radius: 14px !important;
+  background-color: #065f46 !important;
+  border: 1px solid #34d399 !important;
+}
+[data-testid="stAlert"] *, [data-testid="stAlert"] p, [data-testid="stAlert"] div {
+  color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; font-weight: 400 !important;
 }
 
 @media (max-width: 760px) {
@@ -283,22 +287,21 @@ div[data-baseweb="input"] input::placeholder {
 """
 
 HTML_NAV = """
-<div class="nav-acceso"><div class="nav-marca"><div class="nav-logo">🌿</div><span>EcoCampo</span></div><div class="nav-items"><span>Registro</span><span>Monitoreo</span><span>Exportar</span><span class="nav-pildora">📍 Georreferencia</span></div></div>
+<div class="nav-acceso"><div class="nav-marca"><div class="nav-logo">🌿</div><span>EcoCampo</span></div><div class="nav-items"><span>Monitoreo</span><span>Exportar</span><span class="nav-pildora">📍 Georreferencia</span></div></div>
 """
 
 HTML_HERO = """
-<div class="hero-acceso"><p class="hero-t">EcoCampo</p><p class="hero-s">monitor ambiental</p><p class="hero-p">Registra puntos de muestreo, evalúa la calidad del agua y exporta tus datos desde el celular o la computadora.</p></div>
+<div class="hero-acceso"><p class="hero-t">EcoCampo</p><p class="hero-s">monitor ambiental</p><p class="hero-p">Consulta los puntos de muestreo, revisa la calidad del agua y descarga los datos desde el celular o la computadora.</p></div>
 """
 
-# ---------------------------------------------------------------
-# ESTADO DE SESIÓN Y ACCESO
-# ---------------------------------------------------------------
 if "entrar_app" not in st.session_state:
     st.session_state.entrar_app = False
 if "nombre_usuario" not in st.session_state:
-    st.session_state.nombre_usuario = ""
+    st.session_state.nombre_usuario = "Visitante"
 if "edad_usuario" not in st.session_state:
     st.session_state.edad_usuario = 20
+if "es_admin" not in st.session_state:
+    st.session_state.es_admin = False
 
 if not st.session_state.entrar_app:
     st.markdown(
@@ -317,21 +320,24 @@ if not st.session_state.entrar_app:
                 edad = st.number_input(
                     "Edad", min_value=1, max_value=120, value=st.session_state.edad_usuario, step=1
                 )
+            clave_admin = st.text_input(
+                "Clave de administrador (opcional)",
+                type="password",
+                placeholder="Solo si eres administrador",
+            )
             entrar = st.form_submit_button("Entrar")
 
         if entrar:
-            if not nombre.strip():
-                st.error("Escribe tu nombre para entrar.")
-            else:
-                st.session_state.nombre_usuario = nombre.strip()
-                st.session_state.edad_usuario = int(edad)
-                st.session_state.entrar_app = True
-                st.rerun()
+            st.session_state.nombre_usuario = nombre.strip() if nombre.strip() else "Visitante"
+            st.session_state.edad_usuario = int(edad)
+            st.session_state.es_admin = _es_admin_valido(clave_admin)
+            st.session_state.entrar_app = True
+            st.rerun()
 
     st.stop()
 
 # ===============================================================
-# 2) APP (después de entrar)
+# 2) APP
 # ===============================================================
 
 ESCENA_DERECHA_SVG = """
@@ -373,6 +379,7 @@ def fondo_portada(foto):
 
 
 nombre_seguro = html.escape(st.session_state.nombre_usuario)
+es_admin = bool(st.session_state.get("es_admin"))
 
 st.markdown(
     f"""
@@ -413,16 +420,15 @@ p, label, span, li, [data-testid="stCaptionContainer"], [data-testid="stCaptionC
   font-weight: 600 !important;
 }}
 
-/* Avisos (éxito, advertencia, información, error) con alto contraste */
 [data-testid="stAlert"] {{
   border-radius: 14px !important;
-  background-color: #dcfce7 !important;
-  border: 1px solid #16a34a !important;
+  background-color: #065f46 !important;
+  border: 1px solid #34d399 !important;
 }}
 [data-testid="stAlert"] *, [data-testid="stAlert"] p, [data-testid="stAlert"] div {{
-  color: #0f2419 !important;
-  -webkit-text-fill-color: #0f2419 !important;
-  font-weight: 600 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-weight: 400 !important;
 }}
 
 @keyframes aparecerBanner {{
@@ -435,7 +441,6 @@ p, label, span, li, [data-testid="stCaptionContainer"], [data-testid="stCaptionC
   50% {{ transform: translateY(-3px); }}
 }}
 
-/* Banner estilo afiche con corte angular */
 .banner-campo {{
   position: relative;
   display: grid;
@@ -596,7 +601,6 @@ p, label, span, li, [data-testid="stCaptionContainer"], [data-testid="stCaptionC
   }}
 }}
 
-/* Pestañas */
 .stTabs [data-baseweb="tab-list"] {{ gap: 6px; border-bottom: 1px solid #cbd5e1; }}
 .stTabs [data-baseweb="tab"] {{
   padding: 10px 14px; font-weight: 700;
@@ -609,7 +613,6 @@ p, label, span, li, [data-testid="stCaptionContainer"], [data-testid="stCaptionC
 }}
 .stTabs [data-baseweb="tab-highlight"] {{ background-color: #059669 !important; height: 3px; }}
 
-/* Formulario como tarjeta */
 [data-testid="stForm"] {{
   background: #ffffff !important; border: 1px solid #bbf7d0 !important; border-radius: 18px;
   padding: 1.3rem 1.3rem .7rem; box-shadow: 0 10px 24px -16px rgba(6,78,59,.35);
@@ -633,7 +636,6 @@ div[data-baseweb="input"], div[data-baseweb="textarea"] {{
   border-radius: 12px !important;
 }}
 
-/* Botones */
 .stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {{
   background: linear-gradient(135deg, #059669 0%, #064e3b 100%) !important;
   color: #ffffff !important; -webkit-text-fill-color: #ffffff !important;
@@ -648,7 +650,6 @@ div[data-baseweb="input"], div[data-baseweb="textarea"] {{
   transform: translateY(-2px); box-shadow: 0 10px 20px -8px rgba(5,150,105,.5) !important;
 }}
 
-/* Métricas */
 [data-testid="stMetric"] {{
   background: #ffffff !important; border: 1px solid #bbf7d0 !important; padding: 12px 14px;
   border-radius: 14px; box-shadow: 0 6px 16px -12px rgba(6,78,59,.35);
@@ -665,23 +666,23 @@ div[data-baseweb="input"], div[data-baseweb="textarea"] {{
   <div class="banner-izq">
     <div class="banner-marca">🌿 ECOCAMPO • MONITOREO AMBIENTAL</div>
     <div>
-      <div class="banner-kicker">REGISTRO EN CAMPO</div>
+      <div class="banner-kicker">CONSULTA AMBIENTAL</div>
       <div class="banner-titulo">MONITOR<br>AMBIENTAL</div>
       <p class="banner-texto">
-        Bitácora digital interactiva para registrar estaciones, evaluar parámetros del agua, graficar resultados y exportar CSV desde móvil o PC.
+        Visualización de estaciones de muestreo, calidad del agua, gráficos y descarga de datos en CSV.
       </p>
     </div>
     <div class="banner-pie-izq">
       <span>📍 Georreferencia</span>
       <span>💧 Calidad del agua</span>
-      <span>📱 Acceso móvil</span>
+      <span>🔒 Solo lectura externa</span>
     </div>
   </div>
   <div class="banner-der">
     <div class="banner-franja-acento"></div>
     <div class="banner-cta-sello">
       <div class="linea1">Hola, {nombre_seguro}</div>
-      <div class="linea2">Listo para registrar</div>
+      <div class="linea2">{"Modo Administrador" if es_admin else "Modo Consulta"}</div>
     </div>
   </div>
 </div>
@@ -689,9 +690,6 @@ div[data-baseweb="input"], div[data-baseweb="textarea"] {{
     unsafe_allow_html=True,
 )
 
-# ---------------------------------------------------------------
-# DATOS COMPARTIDOS EN SESIÓN + SINCRONIZACIÓN CON GITHUB
-# ---------------------------------------------------------------
 if "registros" not in st.session_state or "gh_sha" not in st.session_state:
     df_inicial, sha_inicial, gh_activo = cargar_registros_compartidos()
     st.session_state.registros = df_inicial
@@ -700,11 +698,8 @@ if "registros" not in st.session_state or "gh_sha" not in st.session_state:
 
 c_info, c_btn1, c_btn2 = st.columns([2.2, 1, 1])
 with c_info:
-    st.caption(f"Sesión activa: {st.session_state.nombre_usuario} ({st.session_state.edad_usuario} años)")
-    if st.session_state.get("gh_activo"):
-        st.caption("☁️ Datos compartidos activos en GitHub (visibles para todos).")
-    else:
-        st.caption("💾 Modo sesión local (configura GitHub en Secrets para compartir para todos).")
+    rol_txt = "Administrador" if es_admin else "Solo lectura"
+    st.caption(f"Sesión: {st.session_state.nombre_usuario} ({rol_txt})")
 with c_btn1:
     if st.button("Actualizar datos"):
         df_fresco, sha_fresco, gh_ok = cargar_registros_compartidos()
@@ -715,6 +710,7 @@ with c_btn1:
 with c_btn2:
     if st.button("Cambiar usuario"):
         st.session_state.entrar_app = False
+        st.session_state.es_admin = False
         st.rerun()
 
 
@@ -739,68 +735,66 @@ def parsear_coordenadas(texto):
     return None
 
 
-tab1, tab2, tab3 = st.tabs(["📝 Registro campo", "📊 Monitoreo y gráficos", "📂 Cargar / exportar"])
+if es_admin:
+    tab1, tab2, tab3 = st.tabs(["📝 Registro campo", "📊 Monitoreo y gráficos", "📂 Exportar"])
+else:
+    tab2, tab3 = st.tabs(["📊 Monitoreo y gráficos", "📂 Exportar"])
 
-# ---------------------------------------------------------------
-# PESTAÑA 1: REGISTRO
-# ---------------------------------------------------------------
-with tab1:
-    st.subheader("Nuevo registro en campo")
-    with st.form("form_campo", clear_on_submit=True):
-        punto = st.text_input("Punto o estación de muestreo", placeholder="Ej. Quebrada Tigre - Punto 1")
-        coordenadas = st.text_input("Coordenadas (Lat, Lon) o referencia", placeholder="Ej. -10.575, -75.401")
+if es_admin:
+    with tab1:
+        st.subheader("Nuevo registro en campo (Administrador)")
+        with st.form("form_campo", clear_on_submit=True):
+            punto = st.text_input("Punto o estación de muestreo", placeholder="Ej. Quebrada Tigre - Punto 1")
+            coordenadas = st.text_input("Coordenadas (Lat, Lon) o referencia", placeholder="Ej. -10.575, -75.401")
 
-        col1, col2 = st.columns(2)
-        with col1:
-            ph = st.number_input("pH", min_value=0.0, max_value=14.0, value=7.0, step=0.1)
-            od = st.number_input("Oxígeno disuelto (mg/L)", min_value=0.0, max_value=25.0, value=7.5, step=0.1)
-        with col2:
-            temp = st.number_input("Temperatura (°C)", min_value=-5.0, max_value=50.0, value=18.0, step=0.1)
-            turb = st.number_input("Turbidez (NTU)", min_value=0.0, max_value=1000.0, value=5.0, step=0.5)
+            col1, col2 = st.columns(2)
+            with col1:
+                ph = st.number_input("pH", min_value=0.0, max_value=14.0, value=7.0, step=0.1)
+                od = st.number_input("Oxígeno disuelto (mg/L)", min_value=0.0, max_value=25.0, value=7.5, step=0.1)
+            with col2:
+                temp = st.number_input("Temperatura (°C)", min_value=-5.0, max_value=50.0, value=18.0, step=0.1)
+                turb = st.number_input("Turbidez (NTU)", min_value=0.0, max_value=1000.0, value=5.0, step=0.5)
 
-        observacion = st.text_area("Observaciones", placeholder="Color del agua, clima, actividad cercana…")
-        guardar = st.form_submit_button("Guardar registro")
+            observacion = st.text_area("Observaciones", placeholder="Color del agua, clima, actividad cercana…")
+            guardar = st.form_submit_button("Guardar registro")
 
-    if guardar:
-        if not punto.strip():
-            st.error("Escribe el nombre del punto de muestreo para guardar el registro.")
-        else:
-            nuevo = pd.DataFrame([{
-                "Fecha": datetime.now().strftime("%Y-%m-%d %H:%M"),
-                "Responsable": f"{st.session_state.nombre_usuario} ({st.session_state.edad_usuario}a)",
-                "Punto": punto.strip(),
-                "Coordenadas": coordenadas.strip(),
-                "pH": ph,
-                "Temperatura_C": temp,
-                "Oxigeno_Disuelto_mgL": od,
-                "Turbidez_NTU": turb,
-                "Observacion": observacion.strip(),
-            }])
-            actualizado = pd.concat([st.session_state.registros, nuevo], ignore_index=True)
-            st.session_state.registros = normalizar_df(actualizado)
-
-            ok_gh, nuevo_sha, msg_gh = guardar_registros_compartidos(
-                st.session_state.registros,
-                st.session_state.get("gh_sha"),
-                mensaje=f"Registro de {punto.strip()} por {st.session_state.nombre_usuario}",
-            )
-            st.session_state.gh_sha = nuevo_sha
-            st.session_state.gh_activo = ok_gh
-
-            estado = evaluar_estado(nuevo.iloc[0])
-            if estado == "OK":
-                st.success("Registro guardado. Todos los parámetros están dentro de rango.")
+        if guardar:
+            if not punto.strip():
+                st.error("Escribe el nombre del punto de muestreo para guardar el registro.")
             else:
-                st.warning(f"Registro guardado con alertas: {estado}")
+                nuevo = pd.DataFrame([{
+                    "Fecha": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                    "Responsable": f"{st.session_state.nombre_usuario} ({st.session_state.edad_usuario}a)",
+                    "Punto": punto.strip(),
+                    "Coordenadas": coordenadas.strip(),
+                    "pH": ph,
+                    "Temperatura_C": temp,
+                    "Oxigeno_Disuelto_mgL": od,
+                    "Turbidez_NTU": turb,
+                    "Observacion": observacion.strip(),
+                }])
+                actualizado = pd.concat([st.session_state.registros, nuevo], ignore_index=True)
+                st.session_state.registros = normalizar_df(actualizado)
 
-            if ok_gh:
-                st.info(msg_gh)
-            else:
-                st.caption(msg_gh)
+                ok_gh, nuevo_sha, msg_gh = guardar_registros_compartidos(
+                    st.session_state.registros,
+                    st.session_state.get("gh_sha"),
+                    mensaje=f"Registro de {punto.strip()} por {st.session_state.nombre_usuario}",
+                )
+                st.session_state.gh_sha = nuevo_sha
+                st.session_state.gh_activo = ok_gh
 
-# ---------------------------------------------------------------
-# PESTAÑA 2: MONITOREO
-# ---------------------------------------------------------------
+                estado = evaluar_estado(nuevo.iloc[0])
+                if estado == "OK":
+                    st.success("Registro guardado. Todos los parámetros están dentro de rango.")
+                else:
+                    st.warning(f"Registro guardado con alertas: {estado}")
+
+                if ok_gh:
+                    st.info(msg_gh)
+                else:
+                    st.caption(msg_gh)
+
 with tab2:
     if st.session_state.get("gh_activo"):
         df_sync, sha_sync, _ = cargar_registros_compartidos()
@@ -811,7 +805,7 @@ with tab2:
     st.subheader("Resumen de monitoreo")
 
     if df.empty:
-        st.info("Aún no hay registros. Guarda el primero en la pestaña Registro campo.")
+        st.info("Aún no hay registros disponibles.")
     else:
         df["Estado"] = df.apply(evaluar_estado, axis=1)
         con_alerta = int((df["Estado"] != "OK").sum())
@@ -844,41 +838,9 @@ with tab2:
             st.markdown("##### Ubicación de los puntos")
             st.map(mapa)
 
-# ---------------------------------------------------------------
-# PESTAÑA 3: CARGAR / EXPORTAR
-# ---------------------------------------------------------------
 with tab3:
-    st.subheader("Cargar y exportar datos")
-
-    archivo = st.file_uploader("Cargar registros desde un CSV", type="csv")
-    if archivo is not None:
-        try:
-            cargado = pd.read_csv(archivo)
-            faltan = [c for c in COLUMNAS if c not in cargado.columns and c != "Responsable"]
-            if faltan:
-                st.error("Al CSV le faltan estas columnas: " + ", ".join(faltan))
-            else:
-                if "Responsable" not in cargado.columns:
-                    cargado["Responsable"] = f"{st.session_state.nombre_usuario} ({st.session_state.edad_usuario}a)"
-                if st.button("Agregar los registros del archivo"):
-                    combinado = pd.concat(
-                        [st.session_state.registros, cargado[COLUMNAS]], ignore_index=True
-                    )
-                    st.session_state.registros = normalizar_df(combinado)
-                    ok_gh, nuevo_sha, msg_gh = guardar_registros_compartidos(
-                        st.session_state.registros,
-                        st.session_state.get("gh_sha"),
-                        mensaje=f"Importar {len(cargado)} registros CSV",
-                    )
-                    st.session_state.gh_sha = nuevo_sha
-                    st.session_state.gh_activo = ok_gh
-                    st.success(f"Se agregaron {len(cargado)} registros.")
-                    if ok_gh:
-                        st.info(msg_gh)
-        except Exception:
-            st.error("No se pudo leer el archivo. Verifica que sea un CSV válido.")
-
-    st.markdown("##### Exportar")
+    st.subheader("Exportar datos")
+    st.info("La carga externa de archivos desde la web está deshabilitada para proteger los registros.")
     csv = st.session_state.registros.to_csv(index=False).encode("utf-8-sig")
     st.download_button(
         "Descargar registros (CSV)",
