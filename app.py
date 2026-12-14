@@ -267,7 +267,9 @@ div[data-baseweb="input"] input::placeholder {
 [data-testid="stFormSubmitButton"] > button:hover {
   transform: translateY(-2px); box-shadow: 0 10px 24px -8px rgba(95,214,203,.55) !important;
 }
-[data-testid="stAlert"] { border-radius: 14px; }
+[data-testid="stAlert"], [data-testid="stAlert"] * {
+  border-radius: 14px; color: #0f2419 !important; -webkit-text-fill-color: #0f2419 !important;
+}
 
 @media (max-width: 760px) {
   .nav-items { display: none; }
@@ -406,6 +408,18 @@ p, label, span, li, [data-testid="stCaptionContainer"], [data-testid="stCaptionC
   -webkit-text-fill-color: #1e293b !important;
 }}
 [data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] span {{
+  color: #0f2419 !important;
+  -webkit-text-fill-color: #0f2419 !important;
+  font-weight: 600 !important;
+}}
+
+/* Avisos (éxito, advertencia, información, error) con alto contraste */
+[data-testid="stAlert"] {{
+  border-radius: 14px !important;
+  background-color: #dcfce7 !important;
+  border: 1px solid #16a34a !important;
+}}
+[data-testid="stAlert"] *, [data-testid="stAlert"] p, [data-testid="stAlert"] div {{
   color: #0f2419 !important;
   -webkit-text-fill-color: #0f2419 !important;
   font-weight: 600 !important;
