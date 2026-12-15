@@ -430,6 +430,19 @@ p, label, span, li, [data-testid="stCaptionContainer"], [data-testid="stCaptionC
   font-weight: 400 !important;
 }}
 
+/* Tabla y gráficos */
+[data-testid="stDataFrame"] {{
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  border: 1px solid #cbd5e1 !important;
+}}
+[data-testid="stVegaLiteChart"] {{
+  background: #ffffff !important;
+  border: 1px solid #bbf7d0 !important;
+  border-radius: 14px !important;
+  padding: 8px !important;
+}}
+
 @keyframes aparecerBanner {{
   from {{ opacity: 0; transform: translateY(14px); }}
   to {{ opacity: 1; transform: translateY(0); }}
@@ -577,6 +590,7 @@ p, label, span, li, [data-testid="stCaptionContainer"], [data-testid="stCaptionC
 
 @media (max-width: 700px) {{
   .block-container {{ padding-left: 0.9rem !important; padding-right: 0.9rem !important; }}
+  h5 {{ font-size: 1rem !important; }}
   .banner-campo {{
     grid-template-columns: 1fr;
     min-height: auto;
@@ -830,18 +844,19 @@ with tab2:
         st.markdown("##### Registros")
 
         def resaltar(fila):
-            color = "background-color: #fdecea" if fila["Estado"] != "OK" else ""
-            return [color] * len(fila)
+            if fila["Estado"] != "OK":
+                estilo = "background-color: #4a1922; color: #fecdd3"
+            else:
+                estilo = "background-color: #162032; color: #f8fafc"
+            return [estilo] * len(fila)
 
-        st.dataframe(df.style.apply(resaltar, axis=1), hide_index=True)
+        st.dataframe(df.style.apply(resaltar, axis=1), hide_index=True, use_container_width=True)
 
-        g1, g2 = st.columns(2)
-        with g1:
-            st.markdown("##### Oxígeno disuelto por punto")
-            st.bar_chart(df.set_index("Punto")["Oxigeno_Disuelto_mgL"], color="#059669")
-        with g2:
-            st.markdown("##### Turbidez por punto")
-            st.bar_chart(df.set_index("Punto")["Turbidez_NTU"], color="#10b981")
+        st.markdown("##### Oxígeno disuelto por punto")
+        st.bar_chart(df.set_index("Punto")["Oxigeno_Disuelto_mgL"], color="#34d399")
+
+        st.markdown("##### Turbidez por punto")
+        st.bar_chart(df.set_index("Punto")["Turbidez_NTU"], color="#6ee7b7")
 
         puntos = [(parsear_coordenadas(c)) for c in df["Coordenadas"]]
         mapa = pd.DataFrame([p for p in puntos if p], columns=["lat", "lon"])
